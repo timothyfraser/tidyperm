@@ -34,40 +34,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// cpp_perm_nodes
-NumericMatrix cpp_perm_nodes(NumericMatrix m, IntegerVector perm);
-RcppExport SEXP _tidyperm_cpp_perm_nodes(SEXP mSEXP, SEXP permSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericMatrix >::type m(mSEXP);
-    Rcpp::traits::input_parameter< IntegerVector >::type perm(permSEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_perm_nodes(m, perm));
-    return rcpp_result_gen;
-END_RCPP
-}
-// cpp_sample_perm
-IntegerVector cpp_sample_perm(int n);
-RcppExport SEXP _tidyperm_cpp_sample_perm(SEXP nSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< int >::type n(nSEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_sample_perm(n));
-    return rcpp_result_gen;
-END_RCPP
-}
-// cpp_sample_perm_blocked
-IntegerVector cpp_sample_perm_blocked(IntegerVector block);
-RcppExport SEXP _tidyperm_cpp_sample_perm_blocked(SEXP blockSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< IntegerVector >::type block(blockSEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_sample_perm_blocked(block));
-    return rcpp_result_gen;
-END_RCPP
-}
 // cpp_perm_edges
 NumericMatrix cpp_perm_edges(NumericMatrix m, bool include_diag);
 RcppExport SEXP _tidyperm_cpp_perm_edges(SEXP mSEXP, SEXP include_diagSEXP) {
@@ -106,16 +72,50 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// cpp_perm_nodes
+NumericMatrix cpp_perm_nodes(NumericMatrix m, IntegerVector perm);
+RcppExport SEXP _tidyperm_cpp_perm_nodes(SEXP mSEXP, SEXP permSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type m(mSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type perm(permSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_perm_nodes(m, perm));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_sample_perm
+IntegerVector cpp_sample_perm(int n);
+RcppExport SEXP _tidyperm_cpp_sample_perm(SEXP nSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_sample_perm(n));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_sample_perm_blocked
+IntegerVector cpp_sample_perm_blocked(IntegerVector block);
+RcppExport SEXP _tidyperm_cpp_sample_perm_blocked(SEXP blockSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type block(blockSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_sample_perm_blocked(block));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_tidyperm_cpp_netboot",                  (DL_FUNC) &_tidyperm_cpp_netboot,                  2},
-    {"_tidyperm_cpp_netjack",                  (DL_FUNC) &_tidyperm_cpp_netjack,                  2},
-    {"_tidyperm_cpp_perm_nodes",               (DL_FUNC) &_tidyperm_cpp_perm_nodes,               2},
-    {"_tidyperm_cpp_sample_perm",              (DL_FUNC) &_tidyperm_cpp_sample_perm,              1},
-    {"_tidyperm_cpp_sample_perm_blocked",      (DL_FUNC) &_tidyperm_cpp_sample_perm_blocked,      1},
-    {"_tidyperm_cpp_perm_edges",               (DL_FUNC) &_tidyperm_cpp_perm_edges,               2},
-    {"_tidyperm_cpp_perm_edges_blocked",       (DL_FUNC) &_tidyperm_cpp_perm_edges_blocked,       3},
-    {"_tidyperm_cpp_perm_edges_dyad_blocked",  (DL_FUNC) &_tidyperm_cpp_perm_edges_dyad_blocked,  3},
+    {"_tidyperm_cpp_netboot", (DL_FUNC) &_tidyperm_cpp_netboot, 2},
+    {"_tidyperm_cpp_netjack", (DL_FUNC) &_tidyperm_cpp_netjack, 2},
+    {"_tidyperm_cpp_perm_edges", (DL_FUNC) &_tidyperm_cpp_perm_edges, 2},
+    {"_tidyperm_cpp_perm_edges_blocked", (DL_FUNC) &_tidyperm_cpp_perm_edges_blocked, 3},
+    {"_tidyperm_cpp_perm_edges_dyad_blocked", (DL_FUNC) &_tidyperm_cpp_perm_edges_dyad_blocked, 3},
+    {"_tidyperm_cpp_perm_nodes", (DL_FUNC) &_tidyperm_cpp_perm_nodes, 2},
+    {"_tidyperm_cpp_sample_perm", (DL_FUNC) &_tidyperm_cpp_sample_perm, 1},
+    {"_tidyperm_cpp_sample_perm_blocked", (DL_FUNC) &_tidyperm_cpp_sample_perm_blocked, 1},
     {NULL, NULL, 0}
 };
 

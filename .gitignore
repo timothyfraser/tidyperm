@@ -3,3 +3,8 @@ tidyperm.Rcheck/
 tidyperm*.tar.gz
 tidyperm*.tgz
 inst/doc
+
+# Build artifacts
+src/*.o
+src/*.so
+src/*.dll
