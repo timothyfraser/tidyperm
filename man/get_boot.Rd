@@ -2,64 +2,69 @@
 % Please edit documentation in R/get_boot.R
 \name{get_boot}
 \alias{get_boot}
-\title{get_boot() Node Bootstrap for Networks}
-\source{
-\url{https://github.com/cran/snowboot/blob/master/src/vertboot_matrix_rcpp.cpp}
-
-Snijders, Tom A.B., and Borgatti, Stephen P. (1999). Non-Parametric Standard Errors and Tests for Network Statistics. Connections 22(2), 61-70.
-}
+\title{Network vertex bootstrap with model refit}
 \usage{
-get_boot(m, matrix, i)
+get_boot(
+  graph,
+  formula,
+  attr = NULL,
+  reps = 1000,
+  fn = stats::lm,
+  prep = NULL,
+  ...
+)
 }
 \arguments{
-\item{m}{observed model}
+\item{graph}{A \code{tbl_graph} (or anything coercible by
+\code{\link[tidygraph:as_tbl_graph]{tidygraph::as_tbl_graph()}}).}
 
-\item{matrix}{Adjacency matrix (usually as outcome variable)}
+\item{formula}{A model formula.}
 
-\item{i}{counter of replicates, returned as replicate id.}
+\item{attr}{Name of the edge attribute that supplies the adjacency
+weights. If \code{NULL}, an unweighted adjacency is used.}
+
+\item{reps}{Number of bootstrap replicates.}
+
+\item{fn}{Modelling function. Must accept \code{formula} and \code{data}
+arguments (e.g. \code{\link[stats:lm]{stats::lm()}}, \code{\link[stats:glm]{stats::glm()}}).}
+
+\item{prep}{Optional function taking a \code{tbl_graph} and returning a
+\code{tbl_graph}. Run once on each bootstrapped graph before model fitting
+so derived node attributes can be recomputed.}
+
+\item{...}{Further arguments forwarded to \code{fn}.}
+}
+\value{
+A tibble with columns \code{replicate}, \code{term}, \code{estimate}, \code{type}.
 }
 \description{
-This function implements the network (node) bootstrap algorithm from Snijders and Borgatti (1999),
-adapting the snowboot package's Rccp code to work for any supplied set of bootstrapped nodes.
-}
-\details{
-\code{\link[=get_boot]{get_boot()}} serves as a wrapper function for \code{\link[=netboot]{netboot()}}, allowing you to run \code{\link[=netboot]{netboot()}} \emph{i} many times while extracting quantities of interest.
+Wrapper around \code{\link[=netboot]{netboot()}} that runs the Snijders-Borgatti vertex
+bootstrap \code{reps} times, refits a user-supplied model on each
+bootstrapped graph, and stacks the tidy coefficient/goodness-of-fit
+tables into a single long tibble.
 }
 \examples{
-
-# Load Packages
+\dontrun{
 library(tidyperm)
-library(igraph)
+library(dplyr)
 library(tidygraph)
 
-# Import pokemon network
 data("pokemon")
 
-pokemon <- pokemon \%>\%
-  # Get matrix of 151 first-gen nodes
-  filter(generation == 1) \%>\%
-  # Average damage inflicted on recipients by this Pokemon
-  mutate(damage_mean = centrality_degree(
-         weights = .E()$damage, loops = TRUE, mode = "in") / n())
+g <- pokemon \%>\% filter(generation == 1)
 
-# Get adjacency matrix a
-a <- pokemon \%>\%
-  # To extract the matrix
-  as.igraph() \%>\%
-  # Extract directed matrix, with edges weight by damage.
-  as_adjacency_matrix(type = "both", attr = "damage", edges = FALSE, names = TRUE, sparse = FALSE)
+prep <- function(g) {
+  g \%>\%
+    activate("nodes") \%>\%
+    mutate(damage_mean = centrality_degree(
+      weights = .E()$damage, loops = TRUE, mode = "in") / n())
+}
 
-# Estimate model m
-m <- pokemon \%>\%
- # Extract nodes and convert to tibble
- activate("nodes") \%>\% as_tibble() \%>\%
- # Model dataframe!
- lm(formula = damage_mean ~ base_total + capture_rate + legendary + dragon)
-
-# For ten times (i),
-1:10 \%>\%
- # run node bootstrap on matrix a and model m
-   map_dfr(~get_boot(m, a, i = .), .id = "replicate")
-
-
+get_boot(prep(g),
+         formula = damage_mean ~ base_total + capture_rate + legendary + dragon,
+         attr = "damage", reps = 50, prep = prep)
+}
+}
+\seealso{
+\code{\link[=netboot]{netboot()}}, \code{\link[=get_perm]{get_perm()}}, \code{\link[=get_jack]{get_jack()}}, \code{\link[=get_stat]{get_stat()}}.
 }

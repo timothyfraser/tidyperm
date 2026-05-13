@@ -2,11 +2,27 @@
 % Please edit documentation in R/get_adj.R
 \name{get_adj}
 \alias{get_adj}
-\title{get_adj() Extract adjacency matrices for given variables from tidygraph objects}
+\title{Extract an array of adjacency matrices from a tidygraph}
 \usage{
 get_adj(graph, vars, names = NULL)
 }
+\arguments{
+\item{graph}{A \code{tbl_graph}.}
+
+\item{vars}{Character vector of variable names. The first entry should
+be the outcome edge attribute; the rest are predictors.}
+
+\item{names}{Optional name of a node attribute to use for dimnames; if
+\code{NULL}, integer indices are used.}
+}
+\value{
+An \verb{n x n x length(vars)} numeric array with dimnames
+\code{list(names, names, vars)}.
+}
 \description{
-This function extracts an array of adjacency matrices, of dimension n x n x k,
-where k is the number of variables supplied in \code{myvars}.
+Builds an \verb{n x n x k} array, where \code{k = length(vars)}, by extracting
+one adjacency matrix per edge attribute in \code{vars}.
+}
+\seealso{
+\code{\link[=get_format]{get_format()}}, \code{\link[=get_vars]{get_vars()}}.
 }

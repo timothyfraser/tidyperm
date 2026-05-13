@@ -2,10 +2,17 @@
 % Please edit documentation in R/get_vars.R
 \name{get_vars}
 \alias{get_vars}
-\title{get_vars() Extract variable names from formula}
+\title{Extract variable names from a formula}
 \usage{
 get_vars(formula)
 }
+\arguments{
+\item{formula}{A model formula.}
+}
+\value{
+Character vector \code{c(outcome, predictors)}.
+}
 \description{
-This function extracts the outcome and predictor variables as a character string from any formula.
+Returns the outcome and predictor names as a character vector, with the
+outcome in position 1.
 }

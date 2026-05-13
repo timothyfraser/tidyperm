@@ -1,97 +1,90 @@
-#' get_boot() Node Bootstrap for Networks
+#' Network vertex bootstrap with model refit
 #'
-#' This function implements the network (node) bootstrap algorithm from Snijders and Borgatti (1999),
-#' adapting the snowboot package's Rccp code to work for any supplied set of bootstrapped nodes.
+#' Wrapper around [netboot()] that runs the Snijders-Borgatti vertex
+#' bootstrap `reps` times, refits a user-supplied model on each bootstrapped
+#' graph, and stacks the tidy coefficient/goodness-of-fit tables into a
+#' single long tibble. Designed to feel like the `infer` workflow: the
+#' caller hands in a `tbl_graph`, a model formula, and (optionally) the
+#' modelling function to use.
 #'
-#' [get_boot()] serves as a wrapper function for [netboot()], allowing you to run [netboot()] *i* many times while extracting quantities of interest.
+#' If your outcome or predictors are derived from the network itself
+#' (e.g. mean incoming damage = `centrality_degree(...) / n()`), pass a
+#' `prep` function that recomputes those columns from the bootstrapped
+#' graph. Otherwise the node attributes are simply carried along with the
+#' bootstrapped row indices.
 #'
-#' @param m observed model
-#' @param matrix Adjacency matrix (usually as outcome variable)
-#' @param i counter of replicates, returned as replicate id.
+#' @param graph A `tbl_graph` (or anything coercible by
+#'   [tidygraph::as_tbl_graph()]).
+#' @param formula A model formula.
+#' @param attr Name of the edge attribute that supplies the adjacency
+#'   weights. If `NULL`, an unweighted adjacency is used.
+#' @param reps Number of bootstrap replicates.
+#' @param fn Modelling function. Must accept `formula` and `data`
+#'   arguments (e.g. [stats::lm()], [stats::glm()]).
+#' @param prep Optional function taking a `tbl_graph` and returning a
+#'   `tbl_graph`. Run once on each bootstrapped graph before model fitting
+#'   so derived node attributes can be recomputed.
+#' @param ... Further arguments forwarded to `fn`.
+#' @return A tibble with columns `replicate`, `term`, `estimate`, `type`.
+#' @seealso [netboot()], [get_perm()], [get_jack()], [get_stat()].
 #' @export
-#'
-#' @source \url{https://github.com/cran/snowboot/blob/master/src/vertboot_matrix_rcpp.cpp}
-#' @source Snijders, Tom A.B., and Borgatti, Stephen P. (1999). Non-Parametric Standard Errors and Tests for Network Statistics. Connections 22(2), 61-70.
-#'
 #' @examples
-#'
-#' # Load Packages
+#' \dontrun{
 #' library(tidyperm)
-#' library(igraph)
+#' library(dplyr)
 #' library(tidygraph)
 #'
-#' # Import pokemon network
 #' data("pokemon")
 #'
-#' pokemon <- pokemon %>%
-#'   # Get matrix of 151 first-gen nodes
-#'   filter(generation == 1) %>%
-#'   # Average damage inflicted on recipients by this Pokemon
-#'   mutate(damage_mean = centrality_degree(
-#'          weights = .E()$damage, loops = TRUE, mode = "in") / n())
+#' g <- pokemon %>% filter(generation == 1)
 #'
-#' # Get adjacency matrix a
-#' a <- pokemon %>%
-#'   # To extract the matrix
-#'   as.igraph() %>%
-#'   # Extract directed matrix, with edges weight by damage.
-#'   as_adjacency_matrix(type = "both", attr = "damage", edges = FALSE, names = TRUE, sparse = FALSE)
+#' prep <- function(g) {
+#'   g %>%
+#'     activate("nodes") %>%
+#'     mutate(damage_mean = centrality_degree(
+#'       weights = .E()$damage, loops = TRUE, mode = "in") / n())
+#' }
 #'
-#' # Estimate model m
-#' m <- pokemon %>%
-#'  # Extract nodes and convert to tibble
-#'  activate("nodes") %>% as_tibble() %>%
-#'  # Model dataframe!
-#'  lm(formula = damage_mean ~ base_total + capture_rate + legendary + dragon)
-#'
-#' # For ten times (i),
-#' 1:10 %>%
-#'  # run node bootstrap on matrix a and model m
-#'    map_dfr(~get_boot(m, a, i = .), .id = "replicate")
-#'
-#'
+#' get_boot(prep(g),
+#'          formula = damage_mean ~ base_total + capture_rate + legendary + dragon,
+#'          attr = "damage", reps = 50, prep = prep)
+#' }
+get_boot <- function(graph, formula, attr = NULL, reps = 1000,
+                     fn = stats::lm, prep = NULL, ...) {
 
-# Let's design the full process for the bootstrap resampler now
-get_boot = function(m, matrix, i){
+  graph <- tidygraph::as_tbl_graph(graph)
+  graph <- tidygraph::activate(graph, "nodes")
 
-  print(i)
+  nodes_df <- tibble::as_tibble(graph)
+  n <- nrow(nodes_df)
 
-  # FIX ME
-  # Extract model coefficients, then wipe them.
-  out <- get_stat(m)
-  out$estimate <- NA
+  a <- graph %>%
+    tidygraph::as.igraph() %>%
+    igraph::as_adjacency_matrix(attr = attr, sparse = FALSE)
 
-  # Get number of coefficients
-  # As long as this is still true, please repeat this loop
-  while(sum(is.na(out$estimate)) > 0){
+  one_rep <- function(i) {
+    boot     <- sample.int(n, replace = TRUE)
+    ahat     <- netboot(a, boot)
+    boot_df  <- nodes_df[boot, , drop = FALSE]
 
-    # Randomly resample with replacment, using network bootstrap
-    # Resample with replacement column names
-    boot <- 1:nrow(matrix) %>% sample(replace = TRUE)
+    ghat <- igraph::graph_from_adjacency_matrix(
+      ahat,
+      mode     = "directed",
+      weighted = if (is.null(attr)) NULL else attr,
+      diag     = TRUE
+    )
+    ghat <- tidygraph::as_tbl_graph(ghat)
+    ghat <- tidygraph::activate(ghat, "nodes")
+    ghat <- dplyr::mutate(ghat, !!!as.list(boot_df))
 
-    # Get bootstrapped matrix
-    ahat <- netboot(matrix, boot)
+    if (!is.null(prep)) ghat <- prep(ghat)
 
-    ghat <- ahat %>%
-      graph_from_adjacency_matrix(diag = TRUE, mode = "directed", weighted = "damage") %>%
-      as_tbl_graph() %>%
-      mutate(m$model[boot, ]) %>%
-      # Now recalculate damage mean using the bootstrapped network
-      mutate(damage_mean = centrality_degree(weights = .E()$damage, loops = TRUE, mode = "in") / n())
+    model_df <- tibble::as_tibble(tidygraph::activate(ghat, "nodes"))
+    fit      <- fn(formula = formula, data = model_df, ...)
 
-    # Get model coefficients
-    modelhat <- ghat %>%
-      activate("nodes") %>%
-      as_tibble() %>%
-      `rownames<-`(value = .$name) %>%
-      lm(formula = damage_mean ~ base_total + capture_rate + legendary + dragon)
-
-    out <- modelhat %>%
-      get_stat()
-
+    out <- get_stat(fit)
+    dplyr::mutate(out, replicate = i, .before = 1)
   }
 
-  out %>%
-    return()
-
+  purrr::map_dfr(seq_len(reps), one_rep)
 }

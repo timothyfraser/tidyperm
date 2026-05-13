@@ -1,43 +1,25 @@
-#' get_stat()
+#' Tidy coefficients + goodness-of-fit from a model
 #'
-#' This function takes a model object and returns a tidy data.frame
-#' containing model coefficients and goodness of fit statistics, using the broom package.
+#' Convenience wrapper around `broom::tidy()` + `broom::glance()` that
+#' stacks coefficients and goodness-of-fit statistics into a single long
+#' tibble with columns `term`, `estimate`, `type`.
 #'
-#' @param model Named model object
-#' @return A tibble of coefficients and goodness of fit statistics
+#' @param model A model object understood by [broom::tidy()] and
+#'   [broom::glance()] (e.g. `lm`, `glm`).
+#' @return A tibble with columns `term`, `estimate`, `type`. `type` is
+#'   either `"coef"` (coefficient) or `"gof"` (goodness-of-fit).
 #' @export
 #' @examples
-#'
-#' # Load dplyr for pipe
-#' library(dplyr)
-#'
-#' # Use mtcars dataset
-#' m1 <- mtcars %>%
-#'   # predict horsepower using other covariates
-#'   lm(formula = hp ~ cyl + disp)
-#'
-#' # Extract statistics from model m1
-#' m1 %>% get_stat()
+#' m <- stats::lm(hp ~ cyl + disp, data = mtcars)
+#' get_stat(m)
+get_stat <- function(model) {
+  coef <- broom::tidy(model)
+  coef <- dplyr::mutate(dplyr::select(coef, "term", "estimate"), type = "coef")
 
+  gof  <- broom::glance(model)
+  gof  <- tidyr::pivot_longer(gof, cols = dplyr::everything(),
+                              names_to = "term", values_to = "estimate")
+  gof  <- dplyr::mutate(gof, type = "gof")
 
-get_stat = function(model){
-  # Requires dplyr for native pipe
-  require(dplyr)
-
-  # Return coefficient stats
-  coef <- broom::tidy(model) %>%
-    select(term, estimate) %>%
-    mutate(type = "coef")
-
-  # Return goodness of fit stats
-  gof <- broom::glance(model) %>%
-    tidyr::pivot_longer(cols = -c(), names_to = "term", values_to = "estimate") %>%
-    mutate(type = "gof")
-
-  # Stack results together in data.frame
-  bind_rows(coef, gof) %>%
-    as_tibble() %>%
-    return()
+  tibble::as_tibble(dplyr::bind_rows(coef, gof))
 }
-
-

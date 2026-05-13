@@ -1,27 +1,38 @@
 Package: tidyperm
 Title: Flexible Tidy Permutations and Bootstrapping for Network Permutation Modeling
-Version: 0.0.0.9000
-Authors@R: 
+Version: 0.1.0
+Authors@R:
     person("Fraser", "Timothy", , "timothy.fraser.1@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-4509-0244"))
-Description: Package for running flexible network permutation tests, like multiple regression quadratic assignment procedure, QAP-DSP, network bootstrap, and network jacknife, etc.
-License: `use_mit_license()`
+Description: Tools for running flexible network permutation tests
+    (including multiple regression quadratic assignment procedure, QAP-DSP),
+    network bootstrap (Snijders and Borgatti 1999), and network jackknife,
+    designed to feel at home in a tidyverse pipeline. The resampling
+    primitives are implemented in C++ via 'Rcpp'.
+License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.2.0
 Imports:
-	  dplyr,
-	  tidyr,
-	  tibble,
-	  broom,
-	  purrr,
-	  magrittr,
+    dplyr,
+    tidyr,
+    tibble,
+    broom,
+    purrr,
+    magrittr,
     igraph,
-    tidygraph
-Depends: 
-    R (>= 2.10)
+    tidygraph,
+    rlang,
+    stats,
+    Rcpp
+LinkingTo: Rcpp
+Depends:
+    R (>= 3.5.0)
 LazyData: true
-Suggests: 
+Suggests:
     knitr,
-    rmarkdown
+    rmarkdown,
+    testthat (>= 3.0.0)
 VignetteBuilder: knitr
+URL: https://github.com/timothyfraser/tidyperm
+BugReports: https://github.com/timothyfraser/tidyperm/issues

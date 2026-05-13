@@ -1,10 +1,8 @@
-#' get_n() Extract number of nodes from graph
+#' Number of nodes in a tidygraph
 #'
-#' This function extracts the number of nodes from any tidygraph object.
-#'
-
-get_n = function(graph){
-  # Extract number of nodes from graph
-  n <- graph %>% as_tibble() %>% nrow()
-  return(n)
+#' @param graph A `tbl_graph`.
+#' @return Integer node count.
+#' @export
+get_n <- function(graph) {
+  nrow(tibble::as_tibble(tidygraph::activate(graph, "nodes")))
 }

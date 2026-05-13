@@ -2,11 +2,20 @@
 % Please edit documentation in R/get_names.R
 \name{get_names}
 \alias{get_names}
-\title{get_names() Extract node names from graph}
+\title{Extract node names from a tidygraph}
 \usage{
 get_names(graph, names = NULL)
 }
+\arguments{
+\item{graph}{A \code{tbl_graph}.}
+
+\item{names}{Optional name of a node attribute to use as the identifier.}
+}
+\value{
+A vector of length \code{get_n(graph)}.
+}
 \description{
-This function extracts a designated vector of nodes from a tidygraph object,
-or generates a set from 1 to n nodes if not provided.
+Returns a character/integer vector of node identifiers. If \code{names} is
+supplied, the corresponding node attribute is returned; otherwise an
+integer sequence \code{1..n} is used.
 }

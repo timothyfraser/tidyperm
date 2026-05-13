@@ -2,30 +2,24 @@
 % Please edit documentation in R/get_stat.R
 \name{get_stat}
 \alias{get_stat}
-\title{get_stat()}
+\title{Tidy coefficients + goodness-of-fit from a model}
 \usage{
 get_stat(model)
 }
 \arguments{
-\item{model}{Named model object}
+\item{model}{A model object understood by \code{\link[broom:reexports]{broom::tidy()}} and
+\code{\link[broom:glance]{broom::glance()}} (e.g. \code{lm}, \code{glm}).}
 }
 \value{
-A tibble of coefficients and goodness of fit statistics
+A tibble with columns \code{term}, \code{estimate}, \code{type}. \code{type} is
+either \code{"coef"} (coefficient) or \code{"gof"} (goodness-of-fit).
 }
 \description{
-This function takes a model object and returns a tidy data.frame
-containing model coefficients and goodness of fit statistics, using the broom package.
+Convenience wrapper around \code{broom::tidy()} + \code{broom::glance()} that
+stacks coefficients and goodness-of-fit statistics into a single long
+tibble with columns \code{term}, \code{estimate}, \code{type}.
 }
 \examples{
-
-# Load dplyr for pipe
-library(dplyr)
-
-# Use mtcars dataset
-m1 <- mtcars \%>\%
-  # predict horsepower using other covariates
-  lm(formula = hp ~ cyl + disp)
-
-# Extract statistics from model m1
-m1 \%>\% get_stat()
+m <- stats::lm(hp ~ cyl + disp, data = mtcars)
+get_stat(m)
 }

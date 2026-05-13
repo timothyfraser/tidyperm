@@ -1,94 +1,55 @@
-#' netboot() Network Node Bootstrap (underlying function)
+#' Snijders-Borgatti vertex bootstrap (low-level engine)
 #'
-#' This function implements the network (node) bootstrap algorithm from Snijders and Borgatti (1999),
-#' adapting the snowboot package's Rccp code to work for any supplied set of bootstrapped nodes.
+#' Implements the network (vertex) bootstrap algorithm of Snijders & Borgatti
+#' (1999). Given an adjacency matrix and a bootstrap selector (a vector of
+#' node indices of the same length as `nrow(matrix)`, typically sampled with
+#' replacement from `seq_len(nrow(matrix))`), it returns a new adjacency
+#' matrix `x` such that `x[j, k] = matrix[boot[j], boot[k]]`, except on the
+#' diagonal where the same vertex would be paired with itself. In that case
+#' a random off-diagonal dyad is drawn and placed symmetrically into
+#' `x[j, k]` and `x[k, j]` to avoid manufacturing self-loops.
 #'
-#' @param matrix Adjacency matrix (usually as outcome variable)
-#' @param boot vector of node names/numbers. These should be bootstrapped (resampled with replacement) before use.
-#' @return A bootstrapped adjacency matrix
+#' This is a thin R wrapper around the C++ implementation in
+#' `src/netboot.cpp`. Use [get_boot()] for the full
+#' resample-the-graph-and-refit-the-model pipeline.
+#'
+#' @param matrix A square adjacency matrix.
+#' @param boot An integer vector of length `nrow(matrix)` giving 1-based
+#'   row/column indices to resample. Character vectors are coerced via
+#'   `match()` against `rownames(matrix)`.
+#' @return A bootstrapped adjacency matrix of the same dimensions as `matrix`.
 #' @export
-#' @source \url{https://github.com/cran/snowboot/blob/master/src/vertboot_matrix_rcpp.cpp}
-#' @source Snijders, Tom A.B., and Borgatti, Stephen P. (1999). Non-Parametric Standard Errors and Tests for Network Statistics. Connections 22(2), 61-70.
+#' @source <https://github.com/cran/snowboot/blob/master/src/vertboot_matrix_rcpp.cpp>
+#' @source Snijders, T.A.B. & Borgatti, S.P. (1999). Non-parametric standard
+#'   errors and tests for network statistics. *Connections* 22(2), 61-70.
 #' @examples
-#'
-#' # Load Packages
+#' \dontrun{
 #' library(tidyperm)
 #' library(igraph)
 #' library(tidygraph)
-#'
-#' # Import pokemon network
 #' data("pokemon")
 #'
 #' a <- pokemon %>%
-#'  # Get matrix of 151 first-gen nodes
-#'  filter(generation == 1) %>%
-#'  # To extract the matrix
-#'  as.igraph() %>%
-#'  # Extract directed matrix, with edges weight by damage.
-#'  as_adjacency_matrix(type = "both", attr = "damage", edges = FALSE, names = TRUE, sparse = FALSE)
+#'   dplyr::filter(generation == 1) %>%
+#'   tidygraph::as.igraph() %>%
+#'   igraph::as_adjacency_matrix(attr = "damage", sparse = FALSE)
 #'
-#' # Get bootstrapped sample of names
-#' myboot <- colnames(a) %>% sample(replace = TRUE)
-#'
-#' # Extract bootstrapped matrix
-#' netboot(matrix = a, boot = myboot)
-
-
-# Let's write the network bootstrap function,
-# developed by Snijders and Borgatti 1999,
-# and implemented in Rccp in the snowboot package
-#
-# I've directly rewritten in for R here. (Slower, but easily adaptable now)
-netboot = function(matrix, boot){
-
-  # Set blank integers
-  a <- integer()
-  b <- integer()
-  # Get number of vertices
-  num <- nrow(matrix)
-
-  # Make a blank matrix, filled with zeros
-  x1 <- matrix(data = 0, nrow = num, ncol = num)
-
-  # this skips the k by q stuff, which just sets the zeros.
-  for(j in 1:num){
-    # get the j-th bootstrapped entry
-    a = boot[j]
-
-    for(k in 1:num){
-      # Get the k-th bootstrapped entry
-      b = boot[k]
-
-      # As long as bootstrapped vertex a is not b,
-      if(a != b){
-        # Grab the value of the original matrix at spot a,b
-        # and fill in the corresponding spot in new matrix x1
-        x1[j, k] <- matrix[a,b]
-      }else{
-        # But if a DOES equal b,
-        # then...
-        # reset a to a new vertex
-        a = num %>% sample(1)
-        # reset b to a new vertex
-        b = num %>% sample(1)
-
-        # As long as a still equals b,
-        while(a == b){
-          # grab a new vertex for b
-          b = num %>% sample(1)
-        }
-
-        # Once it obtains a non-match,
-        # fill in both dyads in the original loop
-        # with the new dyad value.
-        x1[j,k] <- matrix[a,b]
-        x1[k,j] <- matrix[a,b]
-
-      }
-
-    }
-
+#' boot <- sample.int(nrow(a), replace = TRUE)
+#' netboot(a, boot)
+#' }
+netboot <- function(matrix, boot) {
+  if (!is.matrix(matrix)) {
+    matrix <- as.matrix(matrix)
   }
+  storage.mode(matrix) <- "double"
 
-  return(x1)
+  if (is.character(boot)) {
+    rn <- rownames(matrix)
+    if (is.null(rn)) stop("`boot` is character but `matrix` has no rownames.")
+    boot <- match(boot, rn)
+    if (anyNA(boot)) stop("Some entries of `boot` are not rownames of `matrix`.")
+  }
+  boot <- as.integer(boot)
+
+  cpp_netboot(matrix, boot)
 }

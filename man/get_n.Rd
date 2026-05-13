@@ -2,10 +2,16 @@
 % Please edit documentation in R/get_n.R
 \name{get_n}
 \alias{get_n}
-\title{get_n() Extract number of nodes from graph}
+\title{Number of nodes in a tidygraph}
 \usage{
 get_n(graph)
 }
+\arguments{
+\item{graph}{A \code{tbl_graph}.}
+}
+\value{
+Integer node count.
+}
 \description{
-This function extracts the number of nodes from any tidygraph object.
+Number of nodes in a tidygraph
 }
