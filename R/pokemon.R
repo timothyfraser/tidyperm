@@ -68,6 +68,6 @@
 #' # And view the object!
 #' pokemon
 #'
-#' @docType pokemon
+#' @docType data
 #' @name pokemon
-NULL
+"pokemon"

@@ -2,17 +2,28 @@
 % Please edit documentation in R/get_format.R
 \name{get_format}
 \alias{get_format}
-\title{get_format() Transform Adjancey Matrices into Modelable Data}
+\title{Reshape an array of adjacency matrices into modellable data}
 \usage{
 get_format(data, type = NULL, myfun = NULL)
 }
 \arguments{
-\item{data}{an array of adjacency matrices, produced by \code{\link[=get_adj]{get_adj()}}.}
+\item{data}{An array of adjacency matrices from \code{\link[=get_adj]{get_adj()}}.}
 
-\item{type}{(Optional) string describing what preset format to convert matrices to. Options: \code{"edgewise"}, or NULL.}
+\item{type}{Optional preset. Currently only \code{"edgewise"}.}
 
-\item{myfun}{(Optional) name of custom-made function. Used when type is not specified.}
+\item{myfun}{Optional \verb{function(array) -> any} for a custom reshape.}
+}
+\value{
+Either the original array, the edgewise matrix, or the result
+of \code{myfun(data)}.
 }
 \description{
-This function transforms an array of adjacency matrices into modelable data using a preset or custom function.
+Given the \verb{n x n x k} array produced by \code{\link[=get_adj]{get_adj()}}, reshape it for
+modelling. By default returns the array unchanged. With
+\code{type = "edgewise"} it stacks the matrices into an \verb{(n*n) x k} numeric
+matrix (one row per cell of the network). Supply \code{myfun} for a custom
+reshape.
+}
+\seealso{
+\code{\link[=get_adj]{get_adj()}}.
 }

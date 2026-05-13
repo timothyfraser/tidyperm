@@ -1,11 +1,15 @@
-#' get_vars() Extract variable names from formula
+#' Extract variable names from a formula
 #'
-#' This function extracts the outcome and predictor variables as a character string from any formula.
+#' Returns the outcome and predictor names as a character vector, with the
+#' outcome in position 1. Uses [stats::terms()] so transformations like
+#' `log(x)` collapse to their constituent variables.
 #'
-
-get_vars = function(formula){
-  ynames <- as.character(formula)[[2]]
-  xnames <- as.character(formula)[[3]] %>% strsplit("[ ]+[+][ ]+") %>% unlist()
-  c(ynames, xnames) %>%
-    return()
+#' @param formula A model formula.
+#' @return Character vector `c(outcome, predictors)`.
+#' @export
+get_vars <- function(formula) {
+  tt <- stats::terms(formula)
+  y  <- all.vars(formula[[2]])
+  x  <- attr(tt, "term.labels")
+  c(y, x)
 }

@@ -1,22 +1,17 @@
-#' get_names() Extract node names from graph
+#' Extract node names from a tidygraph
 #'
-#' This function extracts a designated vector of nodes from a tidygraph object,
-#'  or generates a set from 1 to n nodes if not provided.
+#' Returns a character/integer vector of node identifiers. If `names` is
+#' supplied, the corresponding node attribute is returned; otherwise an
+#' integer sequence `1..n` is used.
 #'
-
-get_names = function(graph, names = NULL){
-  # If there is no name,
-  # make a name based on rownumber
-  if(is.null(names)){
-    names <- graph %>%
-      mutate(name = 1:n()) %>%
-      as_tibble() %>%
-      .$name
-  }else if(!is.null(names) ){
-    names <- graph %>%
-      as_tibble() %>%
-      select(!!sym(names)) %>%
-      unlist() %>% unname()
-  }
-  return(names)
+#' @param graph A `tbl_graph`.
+#' @param names Optional name of a node attribute to use as the identifier.
+#' @return A vector of length `get_n(graph)`.
+#' @export
+get_names <- function(graph, names = NULL) {
+  nodes <- tibble::as_tibble(tidygraph::activate(graph, "nodes"))
+  if (is.null(names)) return(seq_len(nrow(nodes)))
+  if (!names %in% colnames(nodes))
+    stop("Node attribute '", names, "' not found.")
+  unname(unlist(nodes[, names], use.names = FALSE))
 }

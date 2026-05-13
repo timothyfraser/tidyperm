@@ -2,48 +2,44 @@
 % Please edit documentation in R/netboot.R
 \name{netboot}
 \alias{netboot}
-\title{netboot() Network Node Bootstrap (underlying function)}
+\title{Snijders-Borgatti vertex bootstrap (low-level engine)}
 \source{
 \url{https://github.com/cran/snowboot/blob/master/src/vertboot_matrix_rcpp.cpp}
 
-Snijders, Tom A.B., and Borgatti, Stephen P. (1999). Non-Parametric Standard Errors and Tests for Network Statistics. Connections 22(2), 61-70.
+Snijders, T.A.B. & Borgatti, S.P. (1999). Non-parametric standard
+errors and tests for network statistics. \emph{Connections} 22(2), 61-70.
 }
 \usage{
 netboot(matrix, boot)
 }
 \arguments{
-\item{matrix}{Adjacency matrix (usually as outcome variable)}
+\item{matrix}{A square adjacency matrix.}
 
-\item{boot}{vector of node names/numbers. These should be bootstrapped (resampled with replacement) before use.}
+\item{boot}{An integer vector of length \code{nrow(matrix)} giving 1-based
+row/column indices to resample. Character vectors are coerced via
+\code{match()} against \code{rownames(matrix)}.}
 }
 \value{
-A bootstrapped adjacency matrix
+A bootstrapped adjacency matrix of the same dimensions as \code{matrix}.
 }
 \description{
-This function implements the network (node) bootstrap algorithm from Snijders and Borgatti (1999),
-adapting the snowboot package's Rccp code to work for any supplied set of bootstrapped nodes.
+Implements the network (vertex) bootstrap algorithm of Snijders &
+Borgatti (1999). Thin R wrapper around the C++ implementation in
+\code{src/netboot.cpp}.
 }
 \examples{
-
-# Load Packages
+\dontrun{
 library(tidyperm)
 library(igraph)
 library(tidygraph)
-
-# Import pokemon network
 data("pokemon")
 
 a <- pokemon \%>\%
- # Get matrix of 151 first-gen nodes
- filter(generation == 1) \%>\%
- # To extract the matrix
- as.igraph() \%>\%
- # Extract directed matrix, with edges weight by damage.
- as_adjacency_matrix(type = "both", attr = "damage", edges = FALSE, names = TRUE, sparse = FALSE)
+  dplyr::filter(generation == 1) \%>\%
+  tidygraph::as.igraph() \%>\%
+  igraph::as_adjacency_matrix(attr = "damage", sparse = FALSE)
 
-# Get bootstrapped sample of names
-myboot <- colnames(a) \%>\% sample(replace = TRUE)
-
-# Extract bootstrapped matrix
-netboot(matrix = a, boot = myboot)
+boot <- sample.int(nrow(a), replace = TRUE)
+netboot(a, boot)
+}
 }
